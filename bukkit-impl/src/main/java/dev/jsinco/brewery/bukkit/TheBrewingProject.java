@@ -32,6 +32,7 @@ import dev.jsinco.brewery.bukkit.configuration.serializer.IntegrationEventSerial
 import dev.jsinco.brewery.bukkit.configuration.serializer.MaterialSerializer;
 import dev.jsinco.brewery.bukkit.configuration.serializer.UncheckedIngredientSerializer;
 import dev.jsinco.brewery.bukkit.database.SessionTypes;
+import dev.jsinco.brewery.bukkit.effect.BrewAttributeModifierManager;
 import dev.jsinco.brewery.bukkit.effect.DrunkEventManagerImpl;
 import dev.jsinco.brewery.bukkit.effect.event.ActiveEventsRegistry;
 import dev.jsinco.brewery.bukkit.effect.event.DrunkEventExecutor;
@@ -167,6 +168,7 @@ public class TheBrewingProject extends JavaPlugin implements TheBrewingProjectAp
     }
     private PlayerWalkListener playerWalkListener;
     private ModifierManager modifierManager = new ModifierManagerImpl();
+    private final BrewAttributeModifierManager brewAttributeModifierManager = new BrewAttributeModifierManager();
     private BreweryTranslator translator;
     private boolean successfulLoad = false;
     private final BukkitContext metrics = new BukkitContext.Factory(
@@ -444,6 +446,7 @@ public class TheBrewingProject extends JavaPlugin implements TheBrewingProjectAp
         pluginManager.registerEvents(worldEventListener, this);
         pluginManager.registerEvents(playerWalkListener, this);
         pluginManager.registerEvents(new EntityEventListener(), this);
+        pluginManager.registerEvents(brewAttributeModifierManager, this);
         if (ClassUtil.exists("io.papermc.paper.event.connection.PlayerConnectionValidateLoginEvent")) {
             pluginManager.registerEvents(new PlayerJoinListener(), this);
         } else {
@@ -476,6 +479,11 @@ public class TheBrewingProject extends JavaPlugin implements TheBrewingProjectAp
         }
         ownerPublications.stop();
         ingredientManagerFuture.completeExceptionally(new java.util.concurrent.CancellationException("Plugin is stopping"));
+        try {
+            brewAttributeModifierManager.clearAll();
+        } catch (RuntimeException e) {
+            Logger.logErr(e);
+        }
         try {
             flushDatabase();
         } finally {
@@ -757,5 +765,8 @@ public class TheBrewingProject extends JavaPlugin implements TheBrewingProjectAp
     public ModifierManager getModifierManager() {
         return this.modifierManager;
     }
-}
 
+    public BrewAttributeModifierManager getBrewAttributeModifierManager() {
+        return this.brewAttributeModifierManager;
+    }
+}

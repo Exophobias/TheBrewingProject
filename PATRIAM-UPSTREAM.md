@@ -38,3 +38,27 @@ changed barrel defaults and incomplete-recipe semantics are withheld: they repla
 operator/configuration or persisted recipe/atomic ownership contracts and require a separately
 tested migration before activation. Their upstream commits remain in the merged history.
 The Nexo hot-reload-only formatting fix is inactive because hot-reload injection is withheld.
+
+# November 29, 2026 integration
+
+Official master advances by one commit through `e0b8f4f3`. It adds timed, transient Bukkit
+attribute modifiers for brews. The fork integrates the effect model, persistent-data format,
+region-owned application, expiry and cleanup. Attribute effects obey the existing effect bypass.
+An occupied key with a different attribute modifier belongs to its current holder and remains
+untouched when a brew is applied, expires or is cleared. Rejoining resumes the stored duration
+with a fresh scheduler task.
+
+The upstream `attribute-modifiers` recipe key and info display are deferred. Both servers'
+`recipes.yml` files contain zero instances of that key. The unversioned catalogue is loaded
+independently of the main schema-1 config. Accepting new operator keys requires its own preserving
+schema adoption. The existing catalogue migration can save the installed file during startup
+and reload, so it needs strict validation and atomic replacement before a catalogue format
+change. Existing recipes and gameplay defaults retain their current meanings.
+
+The runtime still uses ordered database shutdown, single-generation recipe publication, verified
+servings and item recognition, and leased external cauldrons. Recipe effect re-rendering clears
+legacy potion and drunkenness-modifier keys as well as the new key. Removing private brew text
+or applying a beneficial potion-duration reward preserves the attribute payload and the previous
+effect rules. `RecipeAttributeModifierTest` covers parsing and typed payload round trips.
+`RecipeEffectsRewardTest` covers the fork-specific hiding, rewards and stale payload clearing.
+The published provider API coordinate remains `3.3.2-patriam.8`.

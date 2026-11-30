@@ -58,12 +58,14 @@ class RecipeEffectsRewardTest {
         assertEquals(PotionEffectTypeCategory.HARMFUL, categorised(PotionEffectType.POISON).getCategory());
         var modifier = new DrunkenModifier("fixture", null, null, 0, 100, Component.text("Fixture"));
         var original = new RecipeEffectsImpl.Builder().effects(effects).addModifiers(Map.of(modifier, 12D))
+                .attributeModifiers(List.of(attributeModifier()))
                 .events(List.of(BreweryKey.parse("test:event"))).title("title").message("message").actionBar("action").build();
         var rewarded = original.withBeneficialDurationMultiplier(1.25);
         assertEquals(new Interval(125, 250), rewarded.getEffects().getFirst().durationRange());
         assertEquals(amplifier, rewarded.getEffects().getFirst().amplifierRange());
         for (int i = 1; i < effects.size(); i++) assertEquals(effects.get(i), rewarded.getEffects().get(i));
         assertEquals(original.getModifiers(), rewarded.getModifiers());
+        assertEquals(original.getAttributeModifiers(), rewarded.getAttributeModifiers());
         assertEquals(original.events(), rewarded.events());
         assertEquals("title", rewarded.getTitle());
         assertEquals("message", rewarded.getMessage());
@@ -77,6 +79,7 @@ class RecipeEffectsRewardTest {
     @Test void removingMessagesPreservesActualEffectsEventsAndModifiers() {
         var modifier = new DrunkenModifier("fixture", null, null, 0, 100, Component.text("Fixture"));
         var original = new RecipeEffectsImpl.Builder().effects(List.of(speed()))
+                .attributeModifiers(List.of(attributeModifier()))
                 .addModifiers(Map.of(modifier, 12D)).events(List.of(BreweryKey.parse("test:event")))
                 .title("recipe title").message("recipe message").actionBar("recipe action").build();
         var anonymous = original.withoutMessages();
@@ -86,6 +89,7 @@ class RecipeEffectsRewardTest {
         assertEquals(original.getEffects(), anonymous.getEffects());
         assertEquals(original.events(), anonymous.events());
         assertEquals(original.getModifiers(), anonymous.getModifiers());
+        assertEquals(original.getAttributeModifiers(), anonymous.getAttributeModifiers());
         assertEquals("recipe message", original.getMessage());
     }
 
@@ -106,6 +110,22 @@ class RecipeEffectsRewardTest {
             assertEquals(new Interval(1, 1), restored.amplifierRange());
         }
         assertEquals(new Interval(100, 200), original.getEffects().getFirst().durationRange());
+    }
+
+    @Test void itemEffectsRoundTripAndReRenderingClearsOldPotionAndAttributeEffects() {
+        var attribute = attributeModifier();
+        ItemStack item = new ItemStackMockPDC(Material.POTION);
+        new RecipeEffectsImpl.Builder().effects(List.of(speed())).attributeModifiers(List.of(attribute))
+                .build().applyTo(item);
+        assertEquals(List.of(attribute), RecipeEffectsImpl.fromItem(item).orElseThrow().getAttributeModifiers());
+        assertEquals(1, RecipeEffectsImpl.fromItem(item).orElseThrow().getEffects().size());
+
+        RecipeEffectsImpl.GENERIC.applyTo(item);
+        assertTrue(RecipeEffectsImpl.fromItem(item).isEmpty());
+    }
+
+    private static RecipeAttributeModifierImpl attributeModifier() {
+        return RecipeAttributeModifierImpl.parseConfig("gravity/-0.04/30", "test_brew");
     }
 
     private static RecipeEffectImpl speed() {
